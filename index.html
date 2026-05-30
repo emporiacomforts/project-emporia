@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Emporia</title>
+<link rel="preload" as="image" href="images/bangalore-night.webp" type="image/webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --black:#000;
+  --gold:#D4AF37;
+  --warm-white:#F5F0EB;
+  --display:'Cormorant Garamond',Georgia,serif;
+  --body:'Montserrat',sans-serif;
+  --transition:all 0.6s cubic-bezier(0.25,0.46,0.45,0.94)
+}
+html{scroll-behavior:smooth}
+body{
+  background:var(--black);
+  color:var(--warm-white);
+  font-family:var(--body);
+  font-weight:300;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale
+}
+
+/* Noise overlay */
+.noise-overlay{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:10000;
+  opacity:0.035;
+  mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat:repeat;
+  background-size:200px 200px
+}
+
+/* Fixed background - permanently locked to viewport */
+.fixed-bg{
+  position:fixed;
+  inset:0;
+  width:100vw;
+  height:100vh;
+  z-index:-2;
+  background-image:-webkit-image-set(
+    url('images/bangalore-night.webp') type('image/webp'),
+    url('images/bangalore-night.jpeg') type('image/jpeg')
+  );
+  background-image:image-set(
+    url('images/bangalore-night.webp') type('image/webp'),
+    url('images/bangalore-night.jpeg') type('image/jpeg')
+  );
+  background-size:cover;
+  background-position:center center;
+  background-repeat:no-repeat;
+  opacity:0;
+  transition:opacity 0.8s ease;
+  transform:scale(1.08);
+  pointer-events:none
+}
+
+/* Dark overlay - sits above background, below content */
+.bg-overlay{
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  background:linear-gradient(
+    to bottom,
+    rgba(0,0,0,0.7),
+    rgba(0,0,0,0.65),
+    rgba(0,0,0,0.75)
+  );
+  opacity:0;
+  transition:opacity 0.8s ease;
+  pointer-events:none
+}
+
+/* Hero */
+.hero{
+  position:fixed;
+  inset:0;
+  z-index:100;
+  background:#000;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  transition:opacity 0.5s ease;
+  will-change:opacity
+}
+.hero.hidden{opacity:0;pointer-events:none}
+.hero-line{
+  width:0;
+  height:1px;
+  background:var(--gold);
+  transition:none
+}
+.hero-line.top{margin-bottom:30px}
+.hero-line.bottom{margin-top:30px}
+.hero-line.animate{animation:drawLine 0.5s cubic-bezier(0.25,0.1,0.25,1) forwards}
+@keyframes drawLine{
+  0%{width:0}
+  100%{width:90px}
+}
+.hero-title{
+  font-family:var(--display);
+  font-weight:600;
+  font-size:clamp(2rem,6vw,4.5rem);
+  color:var(--gold);
+  letter-spacing:0.15em;
+  text-transform:uppercase;
+  position:relative;
+  opacity:0;
+  text-shadow:0 2px 20px rgba(0,0,0,0.5)
+}
+.hero-title.visible{opacity:1}
+.hero-title .char{
+  display:inline-block;
+  opacity:0;
+  transition:opacity 0.4s ease,transform 0.4s ease;
+  transform:scale(0.95)
+}
+.hero-title .char.revealed{
+  opacity:1;
+  transform:scale(1)
+}
+.hero-title .shimmer{
+  background:linear-gradient(120deg,transparent 0%,transparent 20%,rgba(212,175,55,0.4) 40%,rgba(212,175,55,0.8) 50%,rgba(212,175,55,0.4) 60%,transparent 80%,transparent 100%);
+  background-size:250% 100%;
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  animation:shimmerSweep 0.4s ease-in-out 0.1s forwards
+}
+@keyframes shimmerSweep{
+  0%{background-position:200% center}
+  100%{background-position:-200% center}
+}
+
+/* Main content */
+.main-content{
+  position:relative;
+  z-index:2;
+  opacity:0;
+  transition:opacity 0.5s ease 0.1s;
+  will-change:opacity
+}
+.main-content.visible{opacity:1}
+
+/* Sections */
+section{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:140px 24px;
+  position:relative;
+  z-index:2;
+  background:transparent
+}
+.section-inner{
+  max-width:720px;
+  width:100%;
+  text-align:center
+}
+
+/* Fade on scroll */
+.fade-section{opacity:0;transform:translateY(40px);transition:opacity 1s ease,transform 1s ease}
+.fade-section.revealed{opacity:1;transform:translateY(0)}
+
+/* Section labels */
+.section-label{
+  font-family:var(--body);
+  font-weight:500;
+  font-size:clamp(0.65rem,1.2vw,0.75rem);
+  letter-spacing:0.35em;
+  color:var(--gold);
+  text-transform:uppercase;
+  margin-bottom:24px;
+  text-shadow:0 2px 20px rgba(0,0,0,0.5)
+}
+
+/* Decorative line */
+.deco-line{
+  width:60px;
+  height:1px;
+  background:var(--gold);
+  margin:20px auto
+}
+
+/* Countdown */
+.countdown-section{
+  position:relative
+}
+.countdown{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(20px,5vw,80px);
+  margin:40px 0 24px
+}
+.countdown-item{
+  display:flex;
+  flex-direction:column;
+  align-items:center
+}
+.countdown-number{
+  font-family:var(--display);
+  font-weight:600;
+  font-size:clamp(3rem,12vw,7rem);
+  color:var(--warm-white);
+  line-height:1;
+  letter-spacing:0.05em;
+  min-width:clamp(70px,15vw,150px);
+  text-align:center;
+  margin-bottom:16px;
+  text-shadow:0 2px 20px rgba(0,0,0,0.5)
+}
+.countdown-label{
+  font-family:var(--body);
+  font-weight:300;
+  font-size:clamp(0.55rem,0.9vw,0.65rem);
+  letter-spacing:0.25em;
+  color:rgba(245,240,235,0.5);
+  text-transform:uppercase
+}
+.countdown-sep{
+  width:1px;
+  height:clamp(50px,12vw,100px);
+  background:var(--gold);
+  opacity:0.4;
+  flex-shrink:0
+}
+.countdown-sub{
+  font-family:var(--display);
+  font-style:italic;
+  font-weight:300;
+  font-size:clamp(0.85rem,1.4vw,1.1rem);
+  color:rgba(245,240,235,0.5);
+  letter-spacing:0.08em;
+  text-shadow:0 2px 20px rgba(0,0,0,0.5)
+}
+
+/* Instagram */
+.instagram-section .section-inner{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:24px
+}
+.instagram-link{
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+  color:var(--warm-white);
+  text-decoration:none;
+  font-family:var(--display);
+  font-size:clamp(1rem,1.8vw,1.4rem);
+  letter-spacing:0.1em;
+  transition:color 0.3s ease;
+  position:relative
+}
+.instagram-link:hover{color:var(--gold)}
+.instagram-icon{
+  width:32px;
+  height:32px;
+  stroke:var(--gold);
+  fill:none;
+  stroke-width:1.5;
+  transition:all 0.3s ease
+}
+.instagram-link:hover .instagram-icon{
+  filter:drop-shadow(0 0 12px rgba(212,175,55,0.5));
+  animation:glowPulse 1.5s ease-in-out infinite
+}
+@keyframes glowPulse{
+  0%,100%{filter:drop-shadow(0 0 6px rgba(212,175,55,0.3))}
+  50%{filter:drop-shadow(0 0 18px rgba(212,175,55,0.7))}
+}
+.insta-handle{font-family:var(--body);font-weight:300;font-size:clamp(0.8rem,1.2vw,0.95rem);letter-spacing:0.15em}
+
+/* Form */
+.form-section{
+  background:transparent
+}
+.form-section h2{
+  font-family:var(--display);
+  font-weight:600;
+  font-size:clamp(1.4rem,2.8vw,2.2rem);
+  color:#F0D37A;
+  letter-spacing:0.25em;
+  text-transform:uppercase;
+  margin-bottom:12px;
+  text-shadow:0 4px 20px rgba(0,0,0,0.6)
+}
+.form-subtext{
+  font-family:var(--display);
+  font-style:italic;
+  font-weight:300;
+  font-size:clamp(0.8rem,1.2vw,0.95rem);
+  color:rgba(245,240,235,0.75);
+  margin-bottom:40px;
+  letter-spacing:0.08em
+}
+.form-group{
+  margin-bottom:24px;
+  text-align:left
+}
+.form-group label{
+  display:block;
+  font-family:var(--body);
+  font-weight:500;
+  font-size:clamp(0.7rem,0.9vw,0.75rem);
+  letter-spacing:0.22em;
+  text-transform:uppercase;
+  color:#E6C768;
+  margin-bottom:8px
+}
+.form-group input,
+.form-group textarea{
+  width:100%;
+  padding:16px 18px;
+  background:rgba(0,0,0,0.55);
+  -webkit-backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);
+  border:none;
+  border-bottom:1px solid var(--gold);
+  color:#FFFFFF;
+  font-family:var(--body);
+  font-weight:400;
+  font-size:clamp(0.9rem,1.1vw,1rem);
+  outline:none;
+  transition:var(--transition);
+  border-radius:0
+}
+.form-group input:focus,
+.form-group textarea:focus{
+  background:rgba(0,0,0,0.7);
+  border-bottom-width:2px
+}
+.form-group input::placeholder,
+.form-group textarea::placeholder{
+  color:rgba(245,240,235,0.5);
+  font-weight:300
+}
+.form-group textarea{
+  min-height:120px;
+  resize:vertical;
+  border:1px solid rgba(212,175,55,0.5);
+  border-radius:4px
+}
+.form-group textarea:focus{
+  border-color:var(--gold);
+  border-width:1px
+}
+.form-group.error input,
+.form-group.error textarea{
+  box-shadow:0 0 0 1px var(--gold),0 0 20px rgba(212,175,55,0.15);
+  border-color:var(--gold)
+}
+
+/* Phone input with +91 prefix */
+.phone-input-wrapper{
+  display:flex;
+  align-items:center;
+  background:rgba(0,0,0,0.55);
+  -webkit-backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);
+  border-bottom:1px solid var(--gold);
+  transition:var(--transition)
+}
+.phone-input-wrapper:focus-within{
+  background:rgba(0,0,0,0.7);
+  border-bottom-width:2px
+}
+.phone-prefix{
+  font-family:var(--body);
+  font-weight:500;
+  font-size:clamp(0.9rem,1.1vw,1rem);
+  color:var(--gold);
+  padding:16px 0 16px 18px;
+  white-space:nowrap;
+  user-select:none
+}
+.phone-prefix-sep{
+  width:1px;
+  height:20px;
+  background:rgba(212,175,55,0.4);
+  margin:0 12px;
+  flex-shrink:0
+}
+.phone-input-wrapper input{
+  flex:1;
+  background:none;
+  border:none;
+  padding:16px 18px 16px 0;
+  color:#FFFFFF;
+  font-family:var(--body);
+  font-weight:400;
+  font-size:clamp(0.9rem,1.1vw,1rem);
+  outline:none;
+  border-radius:0
+}
+.phone-input-wrapper input::placeholder{
+  color:rgba(245,240,235,0.5);
+  font-weight:300
+}
+.form-group.error .phone-input-wrapper{
+  box-shadow:0 0 0 1px var(--gold),0 0 20px rgba(212,175,55,0.15);
+  border-color:var(--gold)
+}
+
+/* Other specify slide input */
+.other-specify{
+  overflow:hidden;
+  max-height:0;
+  opacity:0;
+  transition:max-height 0.35s ease, opacity 0.3s ease
+}
+.other-specify.visible{
+  max-height:100px;
+  opacity:1
+}
+.other-specify input{
+  width:100%;
+  padding:16px 18px;
+  background:rgba(0,0,0,0.55);
+  -webkit-backdrop-filter:blur(4px);
+  backdrop-filter:blur(4px);
+  border:none;
+  border-bottom:1px solid var(--gold);
+  color:#FFFFFF;
+  font-family:var(--body);
+  font-weight:400;
+  font-size:clamp(0.9rem,1.1vw,1rem);
+  outline:none;
+  transition:var(--transition);
+  border-radius:0;
+  margin-top:12px
+}
+.other-specify input:focus{
+  background:rgba(0,0,0,0.7);
+  border-bottom-width:2px
+}
+.other-specify input::placeholder{
+  color:rgba(245,240,235,0.5);
+  font-weight:300
+}
+.other-specify.error input{
+  box-shadow:0 0 0 1px var(--gold),0 0 20px rgba(212,175,55,0.15);
+  border-color:var(--gold)
+}
+
+/* Select boxes (click-to-select) */
+.select-group{
+  display:flex;
+  flex-wrap:wrap;
+  gap:12px;
+  margin-top:8px
+}
+.select-box{
+  position:relative
+}
+.select-box input{
+  position:absolute;
+  opacity:0;
+  pointer-events:none
+}
+.select-box label{
+  display:block;
+  padding:15px 25px;
+  border:1px solid rgba(212,175,55,0.8);
+  border-radius:4px;
+  font-family:var(--body);
+  font-weight:300;
+  font-size:clamp(0.75rem,0.9vw,0.85rem);
+  letter-spacing:0.15em;
+  color:#E6C768;
+  cursor:pointer;
+  transition:all 250ms ease;
+  background:rgba(0,0,0,0.6);
+  text-transform:none
+}
+.select-box label:hover{
+  box-shadow:0 0 12px rgba(212,175,55,0.3);
+  background:rgba(212,175,55,0.15)
+}
+.select-box input:checked+label{
+  background:#D4AF37;
+  color:#000;
+  font-weight:500
+}
+.select-group.error .select-box label{
+  box-shadow:0 0 0 1px var(--gold),0 0 20px rgba(212,175,55,0.15)
+}
+
+/* Submit button */
+.submit-btn{
+  display:inline-block;
+  padding:18px 52px;
+  border:1px solid var(--gold);
+  background:transparent;
+  color:var(--gold);
+  font-family:var(--body);
+  font-weight:500;
+  font-size:clamp(0.75rem,1vw,0.85rem);
+  letter-spacing:0.3em;
+  text-transform:uppercase;
+  cursor:pointer;
+  transition:all 0.3s ease;
+  margin-top:12px;
+  border-radius:0
+}
+.submit-btn:hover{
+  background:var(--gold);
+  color:var(--black)
+}
+.submit-btn:disabled{
+  opacity:0.5;
+  cursor:not-allowed
+}
+.submit-btn:disabled:hover{
+  background:transparent;
+  color:var(--gold)
+}
+.submit-btn.sending{
+  animation:pulseGold 1.2s ease-in-out infinite
+}
+@keyframes pulseGold{
+  0%,100%{opacity:0.5}
+  50%{opacity:1}
+}
+.form-error-msg{
+  color:var(--gold);
+  font-family:var(--body);
+  font-size:0.8rem;
+  letter-spacing:0.1em;
+  margin-top:16px;
+  text-align:center;
+  opacity:0;
+  transition:opacity 0.3s ease;
+  pointer-events:none;
+  min-height:0
+}
+.form-error-msg.visible{
+  opacity:1
+}
+.form-section.submitted{
+  opacity:0;
+  transition:opacity 0.8s ease;
+  pointer-events:none
+}
+
+/* Gold divider */
+.form-divider-wrapper{
+  padding:40px 0;
+  display:flex;
+  justify-content:center;
+  align-items:center
+}
+.form-divider-line{
+  width:60px;
+  height:1px;
+  background:rgba(212,175,55,0.5)
+}
+
+/* Smaller textarea */
+.form-group textarea.small-textarea{
+  min-height:80px
+}
+
+/* Thank You */
+.thankyou{
+  position:fixed;
+  inset:0;
+  z-index:200;
+  background:var(--black);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 1.2s ease;
+  padding:24px;
+  text-align:center
+}
+.thankyou.active{
+  opacity:1;
+  pointer-events:auto
+}
+.thankyou-line{
+  width:60px;
+  height:1px;
+  background:var(--gold);
+  margin:12px 0
+}
+.thankyou-line.top{margin-bottom:40px}
+.thankyou-line.bottom{margin-top:40px}
+.thankyou-text{
+  font-family:var(--display);
+  font-weight:400;
+  font-size:clamp(1.6rem,4vw,3rem);
+  color:var(--warm-white);
+  letter-spacing:0.15em;
+  opacity:0;
+  transform:translateY(20px);
+  transition:all 1s ease
+}
+.thankyou.active .thankyou-text:nth-child(2){
+  transition-delay:0.3s;
+  opacity:1;
+  transform:translateY(0)
+}
+.thankyou.active .thankyou-text:nth-child(3){
+  transition-delay:0.9s;
+  opacity:1;
+  transform:translateY(0)
+}
+.thankyou-brand{
+  font-family:var(--display);
+  font-weight:600;
+  font-size:clamp(2.2rem,6vw,5rem);
+  color:var(--gold);
+  letter-spacing:0.2em;
+  text-transform:uppercase;
+  opacity:0;
+  transform:translateY(20px);
+  transition:all 1.2s ease;
+  transition-delay:1.5s
+}
+.thankyou.active .thankyou-brand{opacity:1;transform:translateY(0)}
+.thankyou-sub{
+  font-family:var(--display);
+  font-style:italic;
+  font-weight:300;
+  font-size:clamp(0.9rem,1.4vw,1.1rem);
+  color:rgba(245,240,235,0.5);
+  letter-spacing:0.08em;
+  opacity:0;
+  transform:translateY(20px);
+  transition:all 1s ease;
+  transition-delay:2.1s
+}
+.thankyou.active .thankyou-sub{opacity:1;transform:translateY(0)}
+.thankyou.active .thankyou-line.top{animation:fadeSlideDown 1s ease 0.2s both}
+.thankyou.active .thankyou-line.bottom{animation:fadeSlideUp 1s ease 2.5s both}
+@keyframes fadeSlideDown{
+  0%{opacity:0;transform:translateY(-20px)}
+  100%{opacity:1;transform:translateY(0)}
+}
+@keyframes fadeSlideUp{
+  0%{opacity:0;transform:translateY(20px)}
+  100%{opacity:1;transform:translateY(0)}
+}
+
+/* Particles */
+.particles{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:201;
+  overflow:hidden
+}
+.particle{
+  position:absolute;
+  width:3px;
+  height:3px;
+  background:var(--gold);
+  border-radius:50%;
+  opacity:0;
+  animation:particleDrift 6s ease-in-out infinite
+}
+@keyframes particleDrift{
+  0%{opacity:0;transform:translateY(100vh) translateX(0)}
+  20%{opacity:0.6}
+  80%{opacity:0.3}
+  100%{opacity:0;transform:translateY(-10vh) translateX(40px)}
+}
+
+/* Responsive */
+@media(max-width:768px){
+  section{padding:90px 24px}
+  .countdown{gap:clamp(16px,4vw,40px)}
+  .countdown-number{font-size:clamp(2.5rem,8vw,5rem);margin-bottom:12px}
+  .countdown-sep{height:clamp(40px,10vw,60px)}
+}
+@media(max-width:640px){
+  .countdown{gap:20px}
+  .countdown-number{font-size:2.5rem;min-width:50px;margin-bottom:10px}
+  .countdown-sep{height:35px}
+  section{padding:90px 20px}
+  .select-group{gap:10px}
+  .select-box label{padding:12px 20px;font-size:0.75rem}
+  .submit-btn{width:100%;text-align:center}
+  .hero-title{font-size:1.6rem}
+  .hero-line.top{margin-bottom:20px}
+  .hero-line.bottom{margin-top:20px}
+  .hero-line.animate{animation:drawLineMobile 0.5s cubic-bezier(0.25,0.1,0.25,1) forwards}
+  @keyframes drawLineMobile{0%{width:0}100%{width:70px}}
+}
+@media(max-width:400px){
+  .countdown-number{font-size:1.8rem;min-width:36px;margin-bottom:6px}
+  .countdown{gap:12px}
+  .countdown-sep{height:24px}
+  .hero-title{font-size:1.2rem}
+  .hero-line.top{margin-bottom:16px}
+  .hero-line.bottom{margin-top:16px}
+  .hero-line.animate{animation:drawLineXs 0.5s cubic-bezier(0.25,0.1,0.25,1) forwards}
+  @keyframes drawLineXs{0%{width:0}100%{width:50px}}
+}
+</style>
+</head>
+<body>
+
+<div class="noise-overlay"></div>
+<div class="fixed-bg" id="fixedBg"></div>
+<div class="bg-overlay"></div>
+
+<!-- Hero -->
+<section class="hero" id="hero">
+  <div class="hero-line top" id="heroLineTop"></div>
+  <h1 class="hero-title" id="heroTitle">Project Emporia</h1>
+  <div class="hero-line bottom" id="heroLineBottom"></div>
+</section>
+
+<!-- Main Content -->
+<div class="main-content" id="mainContent">
+
+  <!-- Countdown -->
+  <section class="countdown-section fade-section" id="countdown">
+    <div class="section-inner">
+      <span class="section-label">The Arrival</span>
+      <div class="deco-line"></div>
+      <div class="countdown" id="countdown">
+        <div class="countdown-item">
+          <span class="countdown-number" id="days">00</span>
+          <span class="countdown-label">Days</span>
+        </div>
+        <div class="countdown-sep"></div>
+        <div class="countdown-item">
+          <span class="countdown-number" id="hours">00</span>
+          <span class="countdown-label">Hrs</span>
+        </div>
+        <div class="countdown-sep"></div>
+        <div class="countdown-item">
+          <span class="countdown-number" id="minutes">00</span>
+          <span class="countdown-label">Min</span>
+        </div>
+        <div class="countdown-sep"></div>
+        <div class="countdown-item">
+          <span class="countdown-number" id="seconds">00</span>
+          <span class="countdown-label">Sec</span>
+        </div>
+      </div>
+      <p class="countdown-sub">Something rare is coming.</p>
+    </div>
+  </section>
+
+  <!-- Instagram -->
+  <section class="instagram-section fade-section" id="instagram">
+    <div class="section-inner">
+      <span class="section-label">Follow The Story</span>
+      <div class="deco-line"></div>
+      <a href="https://instagram.com/projectemporia" target="_blank" rel="noopener noreferrer" class="instagram-link">
+        <svg class="instagram-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+          <circle cx="12" cy="12" r="5"/>
+          <circle cx="17.5" cy="6.5" r="1.2"/>
+        </svg>
+        <span class="insta-handle">@projectemporia</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Form -->
+  <section class="form-section fade-section" id="form">
+    <div class="section-inner">
+      <h2>Register Your Interest</h2>
+      <p class="form-subtext">Be among the first to know.</p>
+      <form id="interestForm" novalidate>
+        <div class="form-group" id="fg-name">
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" placeholder="Your Name" required>
+        </div>
+        <div class="form-group" id="fg-email">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" placeholder="Your Email" required>
+        </div>
+        <div class="form-group" id="fg-phone">
+          <label for="phone">Mobile Number</label>
+          <div class="phone-input-wrapper">
+            <span class="phone-prefix">+91</span>
+            <span class="phone-prefix-sep"></span>
+            <input type="text" id="phone" placeholder="10-digit mobile number" inputmode="numeric" maxlength="10" autocomplete="tel-national" required>
+          </div>
+        </div>
+        <div class="form-divider-wrapper">
+          <div class="form-divider-line"></div>
+        </div>
+        <div class="form-group" id="fg-thoughts">
+          <label for="thoughts">What do you think Project Emporia is?</label>
+          <textarea id="thoughts" placeholder="Share your thoughts..." required></textarea>
+        </div>
+
+        <div class="form-group" id="fg-discover">
+          <label>How Did You Discover Us?</label>
+          <div class="select-group" id="discoverGroup">
+            <div class="select-box">
+              <input type="radio" name="discover" id="disc-friends" value="Friends">
+              <label for="disc-friends">Friends</label>
+            </div>
+            <div class="select-box">
+              <input type="radio" name="discover" id="disc-youtube" value="YouTube">
+              <label for="disc-youtube">YouTube</label>
+            </div>
+            <div class="select-box">
+              <input type="radio" name="discover" id="disc-instagram" value="Instagram">
+              <label for="disc-instagram">Instagram</label>
+            </div>
+            <div class="select-box">
+              <input type="radio" name="discover" id="disc-posters" value="Posters">
+              <label for="disc-posters">Posters</label>
+            </div>
+            <div class="select-box">
+              <input type="radio" name="discover" id="disc-other" value="Other">
+              <label for="disc-other">Other</label>
+            </div>
+          </div>
+          <div class="other-specify" id="otherSpecify">
+            <input type="text" id="otherSpecifyInput" placeholder="Please specify...">
+          </div>
+        </div>
+        <button type="submit" class="submit-btn">Request Access</button>
+        <div class="form-error-msg" id="formErrorMsg"></div>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- Thank You -->
+<div class="thankyou" id="thankyou">
+  <div class="particles" id="particles"></div>
+  <div class="thankyou-line top"></div>
+  <p class="thankyou-text">Thank You.</p>
+  <p class="thankyou-text">You are now part of something extraordinary.</p>
+  <p class="thankyou-brand">Project Emporia</p>
+  <p class="thankyou-sub">We will reach out soon.</p>
+  <div class="thankyou-line bottom"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  // =====================
+  // Hero Animation
+  // =====================
+  const hero = document.getElementById('hero');
+  const heroLineTop = document.getElementById('heroLineTop');
+  const heroLineBottom = document.getElementById('heroLineBottom');
+  const heroTitle = document.getElementById('heroTitle');
+  const mainContent = document.getElementById('mainContent');
+
+  function runHeroSequence() {
+    // Draw both golden lines simultaneously
+    heroLineTop.classList.add('animate');
+    heroLineBottom.classList.add('animate');
+
+    // Reveal text shortly after (overlaps with line drawing)
+    setTimeout(function(){
+      const text = heroTitle.textContent;
+      heroTitle.textContent = '';
+      const chars = text.split('');
+      const center = (chars.length - 1) / 2;
+      const charEls = [];
+
+      chars.forEach(function(ch, i){
+        const span = document.createElement('span');
+        span.className = 'char';
+        span.textContent = ch === ' ' ? '\u00A0' : ch;
+        heroTitle.appendChild(span);
+        charEls.push(span);
+      });
+
+      heroTitle.classList.add('visible');
+
+      // Reveal from center outward
+      const indices = chars.map(function(_, i){return i});
+      indices.sort(function(a,b){
+        return Math.abs(a - center) - Math.abs(b - center) || a - b;
+      });
+
+      indices.forEach(function(idx, order){
+        setTimeout(function(){
+          charEls[idx].classList.add('revealed');
+        }, order * 40);
+      });
+
+      // Shimmer after all letters revealed
+      var lastDelay = indices.length * 40 + 150;
+      setTimeout(function(){
+        heroTitle.classList.add('shimmer');
+      }, lastDelay);
+
+      // Fade to main content after shimmer + hold
+      setTimeout(function(){
+        hero.classList.add('hidden');
+        mainContent.classList.add('visible');
+        observeSections();
+      }, lastDelay + 500);
+    }, 200);
+  }
+
+  // Start hero after a small initial render delay
+  setTimeout(runHeroSequence, 100);
+
+  // =====================
+  // Fade in background after reveal animation
+  // =====================
+  setTimeout(function(){
+    document.querySelector('.fixed-bg').style.opacity = '1';
+    document.querySelector('.bg-overlay').style.opacity = '1';
+  }, 2000);
+
+  // =====================
+  // Countdown Timer
+  // =====================
+  const target = Date.UTC(2026, 5, 15, 12, 30, 0);
+
+  function pad(n){return n < 10 ? '0' + n : '' + n}
+
+  function tick(){
+    var now = Date.now();
+    var diff = Math.max(0, target - now);
+
+    var d = Math.floor(diff / 86400000);
+    var h = Math.floor((diff % 86400000) / 3600000);
+    var m = Math.floor((diff % 3600000) / 60000);
+    var s = Math.floor((diff % 60000) / 1000);
+
+    document.getElementById('days').textContent = pad(d);
+    document.getElementById('hours').textContent = pad(h);
+    document.getElementById('minutes').textContent = pad(m);
+    document.getElementById('seconds').textContent = pad(s);
+  }
+
+  tick();
+  setInterval(tick, 1000);
+
+  // =====================
+  // Intersection Observer
+  // =====================
+  var observer = null;
+
+  function observeSections(){
+    var sections = document.querySelectorAll('.fade-section');
+    if(!('IntersectionObserver' in window)){
+      sections.forEach(function(s){s.classList.add('revealed')});
+      return;
+    }
+    observer = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if(e.isIntersecting){
+          e.target.classList.add('revealed');
+          observer.unobserve(e.target);
+        }
+      });
+    }, {threshold:0.15, rootMargin:'0px 0px -40px 0px'});
+
+    sections.forEach(function(s){observer.observe(s)});
+  }
+
+  // =====================
+  // Phone input: numbers only, max 10 digits
+  // =====================
+  var phoneInput = document.getElementById('phone');
+  phoneInput.addEventListener('input', function(){
+    this.value = this.value.replace(/\D/g, '').slice(0, 10);
+  });
+
+  // =====================
+  // "Other" discover toggle
+  // =====================
+  var otherSpecify = document.getElementById('otherSpecify');
+  var otherInput = document.getElementById('otherSpecifyInput');
+  var discoverRadios = document.querySelectorAll('input[name="discover"]');
+
+  discoverRadios.forEach(function(radio){
+    radio.addEventListener('change', function(){
+      if(this.value === 'Other'){
+        otherSpecify.classList.add('visible');
+      } else {
+        otherSpecify.classList.remove('visible');
+        otherInput.value = '';
+      }
+    });
+  });
+
+  // =====================
+  // Form Validation & Submission
+  // =====================
+  var form = document.getElementById('interestForm');
+  var formSection = document.getElementById('form');
+  var submitBtn = document.querySelector('.submit-btn');
+  var formErrorMsg = document.getElementById('formErrorMsg');
+  var errorTimeout = null;
+  var GAS_URL = 'https://script.google.com/macros/s/AKfycbxpNWhlugn_MdeQXKaX1KrxKNQP5Zx4S2wD0RfZHeQH4-IBLsNsvADMr5kRPROn8pqw/exec';
+
+  function clearFormErrors(){
+    document.querySelectorAll('.form-group.error').forEach(function(el){
+      el.classList.remove('error');
+    });
+    otherSpecify.classList.remove('error');
+    document.getElementById('discoverGroup').classList.remove('error');
+  }
+
+  function showFormError(msg){
+    formErrorMsg.textContent = msg;
+    formErrorMsg.classList.add('visible');
+    if(errorTimeout) clearTimeout(errorTimeout);
+    errorTimeout = setTimeout(function(){
+      formErrorMsg.classList.remove('visible');
+    }, 5000);
+  }
+
+  function resetForm(){
+    form.reset();
+    otherSpecify.classList.remove('visible');
+    otherInput.value = '';
+    submitBtn.disabled = false;
+    submitBtn.classList.remove('sending');
+    submitBtn.textContent = 'Request Access';
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var valid = true;
+
+    // Clear all errors
+    clearFormErrors();
+    formErrorMsg.classList.remove('visible');
+    if(errorTimeout) clearTimeout(errorTimeout);
+
+    // Full Name
+    var name = document.getElementById('fullName');
+    if(!name.value.trim()){
+      document.getElementById('fg-name').classList.add('error');
+      valid = false;
+    }
+
+    // Email
+    var email = document.getElementById('email');
+    var emailVal = email.value.trim();
+    if(!emailVal || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)){
+      document.getElementById('fg-email').classList.add('error');
+      valid = false;
+    }
+
+    // Mobile (exactly 10 digits)
+    var phone = document.getElementById('phone');
+    if(!/^\d{10}$/.test(phone.value)){
+      document.getElementById('fg-phone').classList.add('error');
+      valid = false;
+    }
+
+    // What do you think
+    var thoughts = document.getElementById('thoughts');
+    if(!thoughts.value.trim()){
+      document.getElementById('fg-thoughts').classList.add('error');
+      valid = false;
+    }
+
+    // Discover select
+    var discoverChecked = document.querySelector('input[name="discover"]:checked');
+    if(!discoverChecked){
+      document.getElementById('discoverGroup').classList.add('error');
+      valid = false;
+    }
+
+    // If "Other" selected, validate specify input
+    if(discoverChecked && discoverChecked.value === 'Other'){
+      if(!otherInput.value.trim()){
+        otherSpecify.classList.add('error');
+        valid = false;
+      }
+    }
+
+    if(!valid){
+      var firstError = document.querySelector('.form-group.error, .other-specify.error');
+      if(firstError){
+        firstError.scrollIntoView({behavior:'smooth', block:'center'});
+      }
+      return;
+    }
+
+    // --- Submit to Google Sheets via Apps Script ---
+    submitBtn.disabled = true;
+    submitBtn.classList.add('sending');
+    submitBtn.textContent = 'SENDING...';
+
+    var payload = {
+      fullName: name.value.trim(),
+      email: emailVal,
+      mobile: phone.value,
+      thoughts: thoughts.value.trim(),
+      discovered: discoverChecked.value,
+      otherText: discoverChecked.value === 'Other' ? otherInput.value.trim() : ''
+    };
+
+    fetch(GAS_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function(){
+      // Success
+      formSection.classList.add('submitted');
+      resetForm();
+      showThankYou();
+    }).catch(function(){
+      // Network error
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('sending');
+      submitBtn.textContent = 'Request Access';
+      showFormError('Something went wrong. Please try again.');
+    });
+  });
+
+  // =====================
+  // Thank You
+  // =====================
+  var thankyou = document.getElementById('thankyou');
+
+  function showThankYou(){
+    thankyou.classList.add('active');
+    document.querySelector('.fixed-bg').style.display = 'none';
+    document.querySelector('.bg-overlay').style.display = 'none';
+    spawnParticles();
+  }
+
+  // =====================
+  // Particles
+  // =====================
+  var particleContainer = document.getElementById('particles');
+  var particleInterval = null;
+
+  function spawnParticles(){
+    particleContainer.innerHTML = '';
+    var count = 30;
+    for(var i = 0; i < count; i++){
+      var p = document.createElement('div');
+      p.className = 'particle';
+      var size = 1.5 + Math.random() * 2.5;
+      p.style.width = size + 'px';
+      p.style.height = size + 'px';
+      p.style.left = Math.random() * 100 + '%';
+      p.style.animationDelay = (Math.random() * 8) + 's';
+      p.style.animationDuration = (5 + Math.random() * 6) + 's';
+      p.style.opacity = '0';
+      particleContainer.appendChild(p);
+    }
+  }
+
+  // =====================
+  // Smooth nav fallback
+  // =====================
+  // CSS scroll-behavior handles this, but add click handlers if needed
+  document.querySelectorAll('a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      var target = document.querySelector(this.getAttribute('href'));
+      if(target) target.scrollIntoView({behavior:'smooth'});
+    });
+  });
+
+})();
+</script>
+
+</body>
+</html>
